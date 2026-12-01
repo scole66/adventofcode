@@ -9,7 +9,7 @@ use std::io::{self, Read};
 use std::str::FromStr;
 
 /// All the possible errors
-#[derive(thiserror::Error, Debug)]
+#[derive(thiserror::Error, Debug, PartialEq)]
 enum DustyShedError {
     #[error("too few id codes in input")]
     TooFewIdCodes,
@@ -112,9 +112,10 @@ fn main() -> Result<()> {
 
     let mut input = String::new();
     stdin.lock().read_to_string(&mut input)?;
-    let input = input.parse::<Input>()?;
 
     let start_time = std::time::Instant::now();
+    let input = input.parse::<Input>()?;
+
     let part1 = part1(&input)?;
     let part2 = part2(&input)?;
     let elapsed = start_time.elapsed();
@@ -129,6 +130,7 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::assert_matches;
 
     static SAMPLE: &str = indoc::indoc! {"
         57
@@ -162,5 +164,50 @@ mod tests {
     #[test]
     fn part2_sample() {
         assert_eq!(part2(&SAMPLE.parse::<Input>().unwrap()).unwrap(), 193_050);
+    }
+
+    #[test]
+    fn too_few_items() {
+        assert_eq!(
+            part1(&"10\n20".parse::<Input>().unwrap()).unwrap_err(),
+            DustyShedError::TooFewIdCodes
+        );
+    }
+
+    #[test]
+    fn ambiguous_top() {
+        assert_eq!(
+            part1(
+                &"10\n10\n10\n20\n20\n30\n30\n30\n3\n3\n5\n9\n333\n"
+                    .parse::<Input>()
+                    .unwrap()
+            )
+            .unwrap_err(),
+            DustyShedError::AmbiguousTopThree
+        );
+    }
+
+    #[test]
+    fn ambiguous_bottom() {
+        assert_eq!(
+            part2(&"10\n20\n20\n30\n30\n30\n3\n3\n5\n9\n333\n".parse::<Input>().unwrap()).unwrap_err(),
+            DustyShedError::AmbiguousBottomThree
+        );
+    }
+
+    #[test]
+    fn overflow() {
+        assert_eq!(
+            part1(&"9223372036854775807\n100000\n100223\n".parse::<Input>().unwrap()).unwrap_err(),
+            DustyShedError::Overflow
+        );
+    }
+
+    #[test]
+    fn bad_codes() {
+        assert_matches!(
+            &"blue\ngreen\n".parse::<Input>().unwrap_err(),
+            DustyShedError::BadIdCode(_)
+        );
     }
 }
