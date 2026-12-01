@@ -110,6 +110,7 @@ members = [
     "2025/day07",
     "2025/day08",
     "2025/day09",
+    "2026/day01",
 ]
 
 [workspace.dependencies]
