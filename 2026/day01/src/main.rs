@@ -20,7 +20,7 @@ enum DustyShedError {
     #[error("bottom three most common is ambiguous")]
     AmbiguousBottomThree,
     #[error("id codes are too large")]
-    Overflow
+    Overflow,
 }
 
 /// The Id Code from the input.
@@ -86,7 +86,9 @@ fn part1(input: &Input) -> Result<u64, DustyShedError> {
     } else if discovered_id_count > 3 && count_values[2].1 == count_values[3].1 {
         Err(DustyShedError::AmbiguousTopThree)
     } else {
-        count_values[0].0.code
+        count_values[0]
+            .0
+            .code
             .checked_mul(count_values[1].0.code)
             .and_then(|val| val.checked_mul(count_values[2].0.code))
             .ok_or(DustyShedError::Overflow)
@@ -105,7 +107,9 @@ fn part2(input: &Input) -> Result<u64, DustyShedError> {
     } else if discovered_id_count > 3 && count_values[2].1 == count_values[3].1 {
         Err(DustyShedError::AmbiguousBottomThree)
     } else {
-        count_values[0].0.code
+        count_values[0]
+            .0
+            .code
             .checked_mul(count_values[1].0.code)
             .and_then(|val| val.checked_mul(count_values[2].0.code))
             .ok_or(DustyShedError::Overflow)
