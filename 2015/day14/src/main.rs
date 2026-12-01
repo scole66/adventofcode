@@ -90,7 +90,7 @@ impl Data {
     fn race(&self, seconds: u64) -> u64 {
         let mut points = AHashMap::new();
         let mut distance = AHashMap::new();
-        for (_, d) in self.reindeer.iter() {
+        for d in self.reindeer.values() {
             distance.insert(d.name.clone(), d.locations_by_time(seconds));
         }
         for ts in 0..seconds as usize {

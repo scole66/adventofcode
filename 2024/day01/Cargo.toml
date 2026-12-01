@@ -9,4 +9,6 @@ pedantic = "deny"
 [dependencies]
 anyhow = "1.0.95"
 counter = "0.7.0"
+
+[dev-dependencies]
 indoc = "2.0.5"

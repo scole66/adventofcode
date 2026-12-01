@@ -8,4 +8,6 @@ edition = "2021"
 [dependencies]
 ahash = "0.8.11"
 anyhow = "1.0.95"
+
+[dev-dependencies]
 indoc = "2.0"

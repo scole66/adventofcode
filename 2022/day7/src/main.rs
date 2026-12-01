@@ -149,7 +149,7 @@ impl From<&Directory> for Vec<usize> {
     fn from(dir: &Directory) -> Self {
         let mut result = vec![];
         result.push(dir.size());
-        for (_, item) in dir.0.iter() {
+        for item in dir.0.values() {
             if let DirectoryEntry::Directory(child) = item {
                 let child_sizes: Vec<usize> = (&**child).into();
                 result.extend(child_sizes);

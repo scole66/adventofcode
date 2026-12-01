@@ -353,7 +353,7 @@ impl WideMap {
     }
 
     fn vert_move(&mut self, robot: (i64, i64), dir: VerticalDirection) -> (i64, i64) {
-        assert!(self.map.get(&robot) == Some(&WideObject::Robot));
+        assert_eq!(self.map.get(&robot), Some(&WideObject::Robot));
         let delta = dir.delta();
         let mut work_queue = UniqueQueue::new();
 
