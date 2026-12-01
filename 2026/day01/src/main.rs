@@ -73,18 +73,28 @@ impl FromStr for Input {
     }
 }
 
-/// Part 1: Finds the three most common id codes, and multiplies them together.
-fn part1(input: &Input) -> Result<u64, DustyShedError> {
+#[derive(Copy, Clone, PartialEq)]
+enum TopOrBottom {
+    Top,
+    Bottom,
+}
+
+fn calculate(input: &Input, style: TopOrBottom) -> Result<u64, DustyShedError> {
     let mut count_values = input.type_counts.iter().collect::<Vec<_>>();
     count_values.sort_by_key(|z| z.1);
-    count_values.reverse();
+    if style == TopOrBottom::Top {
+        count_values.reverse();
+    }
 
     let discovered_id_count = count_values.len();
 
     if discovered_id_count < 3 {
         Err(DustyShedError::TooFewIdCodes)
     } else if discovered_id_count > 3 && count_values[2].1 == count_values[3].1 {
-        Err(DustyShedError::AmbiguousTopThree)
+        Err(match style {
+            TopOrBottom::Top => DustyShedError::AmbiguousTopThree,
+            TopOrBottom::Bottom => DustyShedError::AmbiguousBottomThree,
+        })
     } else {
         count_values[0]
             .0
@@ -95,25 +105,14 @@ fn part1(input: &Input) -> Result<u64, DustyShedError> {
     }
 }
 
-// Part 2: Finds the three least common id codes, and multiplies them together.
+/// Part 1: Finds the three most common id codes, and multiplies them together.
+fn part1(input: &Input) -> Result<u64, DustyShedError> {
+    calculate(input, TopOrBottom::Top)
+}
+
+/// Part 2: Finds the three least common id codes, and multiplies them together.
 fn part2(input: &Input) -> Result<u64, DustyShedError> {
-    let mut count_values = input.type_counts.iter().collect::<Vec<_>>();
-    count_values.sort_by_key(|z| z.1);
-
-    let discovered_id_count = count_values.len();
-
-    if discovered_id_count < 3 {
-        Err(DustyShedError::TooFewIdCodes)
-    } else if discovered_id_count > 3 && count_values[2].1 == count_values[3].1 {
-        Err(DustyShedError::AmbiguousBottomThree)
-    } else {
-        count_values[0]
-            .0
-            .code
-            .checked_mul(count_values[1].0.code)
-            .and_then(|val| val.checked_mul(count_values[2].0.code))
-            .ok_or(DustyShedError::Overflow)
-    }
+    calculate(input, TopOrBottom::Bottom)
 }
 
 fn main() -> Result<()> {
