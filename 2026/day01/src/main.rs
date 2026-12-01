@@ -2,9 +2,9 @@
 //!
 //! Ref: [Advent of Code 2026 Day 1](https://adventofcode.com/2026/day/1)
 //!
-//! This problem is essentially just a counting problem, so a `HashMap` is used to count "id codes" as they come in.
-use ahash::AHashMap;
+//! This problem is essentially just a counting problem, so a `Counter` is used to count "id codes" as they come in.
 use anyhow::Result;
+use counter::Counter;
 use std::io::{self, Read};
 use std::str::FromStr;
 
@@ -27,7 +27,7 @@ enum DustyShedError {
 ///
 /// It's essentially just a u64, but I wanted a different name for it so I wouldn't be confuse the id fields with the
 /// counter fields.
-#[derive(Debug, Hash, PartialEq, Eq)]
+#[derive(Debug, Hash, PartialEq, Eq, Copy, Clone, PartialOrd, Ord)]
 struct IdCode {
     code: u64,
 }
@@ -50,19 +50,12 @@ impl FromStr for IdCode {
 /// Contains the "Counter" hashmap generated from the input id list.
 #[derive(Debug)]
 struct Input {
-    type_counts: AHashMap<IdCode, usize>,
+    type_counts: Vec<(IdCode, usize)>,
 }
 impl FromIterator<IdCode> for Input {
     fn from_iter<I: IntoIterator<Item = IdCode>>(iter: I) -> Self {
-        let mut counter = AHashMap::new();
-        for item in iter {
-            if let Some(counted) = counter.get_mut(&item) {
-                *counted += 1;
-            } else {
-                counter.insert(item, 1);
-            }
-        }
-        Self { type_counts: counter }
+        let type_counts = iter.into_iter().collect::<Counter<_>>().most_common_ordered();
+        Self { type_counts }
     }
 }
 impl FromStr for Input {
@@ -80,29 +73,28 @@ enum TopOrBottom {
 }
 
 fn calculate(input: &Input, style: TopOrBottom) -> Result<u64, DustyShedError> {
-    let mut count_values = input.type_counts.iter().collect::<Vec<_>>();
-    count_values.sort_by_key(|z| z.1);
-    if style == TopOrBottom::Top {
-        count_values.reverse();
-    }
+    let (a, b, c) = match (style, input.type_counts.as_slice()) {
+        (TopOrBottom::Top, [a, b, c, rest @ ..]) => {
+            if rest.first().is_some_and(|d| d.1 == c.1) {
+                return Err(DustyShedError::AmbiguousTopThree);
+            }
+            (a, b, c)
+        }
+        (TopOrBottom::Bottom, [rest @ .., c, b, a]) => {
+            if rest.last().is_some_and(|d| d.1 == c.1) {
+                return Err(DustyShedError::AmbiguousBottomThree);
+            }
+            (a, b, c)
+        }
+        _ => {
+            return Err(DustyShedError::TooFewIdCodes);
+        }
+    };
 
-    let discovered_id_count = count_values.len();
-
-    if discovered_id_count < 3 {
-        Err(DustyShedError::TooFewIdCodes)
-    } else if discovered_id_count > 3 && count_values[2].1 == count_values[3].1 {
-        Err(match style {
-            TopOrBottom::Top => DustyShedError::AmbiguousTopThree,
-            TopOrBottom::Bottom => DustyShedError::AmbiguousBottomThree,
-        })
-    } else {
-        count_values[0]
-            .0
-            .code
-            .checked_mul(count_values[1].0.code)
-            .and_then(|val| val.checked_mul(count_values[2].0.code))
-            .ok_or(DustyShedError::Overflow)
-    }
+    a.0.code
+        .checked_mul(b.0.code)
+        .and_then(|val| val.checked_mul(c.0.code))
+        .ok_or(DustyShedError::Overflow)
 }
 
 /// Part 1: Finds the three most common id codes, and multiplies them together.
