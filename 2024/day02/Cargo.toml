@@ -8,4 +8,6 @@ pedantic = "deny"
 
 [dependencies]
 anyhow = "1.0.95"
+
+[dev-dependencies]
 indoc = "2.0.5"

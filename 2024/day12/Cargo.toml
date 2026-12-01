@@ -9,5 +9,7 @@ pedantic = "deny"
 [dependencies]
 ahash = "0.8.11"
 anyhow = "1.0.95"
+
+[dev-dependencies]
 indoc = "2.0.5"
 test-case = "3.3.1"

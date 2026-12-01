@@ -61,7 +61,7 @@ fn common_group_item(group: &[String]) -> anyhow::Result<char> {
 }
 
 fn part2(rucksacks: &[String]) -> anyhow::Result<i32> {
-    let groups = rucksacks.chunks_exact(3);
+    let groups = rucksacks.as_chunks::<3>().0.iter();
     let priorities = groups
         .map(|group| {
             let item = common_group_item(group)?;

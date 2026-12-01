@@ -167,11 +167,11 @@ impl ElfBall {
     fn reject_proposals(&mut self) {
         // See how many elves pick each destination
         let mut counts = AHashMap::new();
-        for pt in self.elves.iter().filter_map(|(_, elf)| elf.proposal) {
+        for pt in self.elves.values().filter_map(|elf| elf.proposal) {
             counts.entry(pt).and_modify(|counter| *counter += 1).or_insert(1);
         }
         // Reject any proposals that have 2 or more elves making the same suggestion
-        for (_, elf) in self.elves.iter_mut() {
+        for elf in self.elves.values_mut() {
             if elf.proposal.map(|pt| counts[&pt] > 1).unwrap_or(false) {
                 elf.proposal = None;
             }

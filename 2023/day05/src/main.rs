@@ -240,7 +240,9 @@ impl Input {
     fn seeds_as_ranges(&self) -> Vec<Range<i64>> {
         self.initial_seeds
             .as_slice()
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|vals| vals[0]..vals[0] + vals[1])
             .collect::<Vec<_>>()
     }

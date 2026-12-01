@@ -169,7 +169,7 @@ fn part1(input: &str, row: isize) -> anyhow::Result<isize> {
     }
 
     // result is now a merged start/end/start/end/.../start/end sequence.
-    Ok(result.chunks_exact(2).map(|pair| pair[1] - pair[0]).sum())
+    Ok(result.as_chunks::<2>().0.iter().map(|pair| pair[1] - pair[0]).sum())
 }
 
 fn part2(input: &str, max_dimension: isize) -> anyhow::Result<isize> {

@@ -9,7 +9,6 @@ edition = "2021"
 regex = "1"
 lazy_static = "1.5"
 anyhow = "1.0"
-ahash = "0.8.11"
 
 [dev-dependencies]
 test-case = "3.3"
