@@ -101,16 +101,16 @@ fn part2(input: &Input) -> usize {
         // the displacement vector v = (tree2 - tree1), then gets rotated 90 degrees in either direction (cw or ccw) and
         // then added to tree1 and tree2 to find the other points of the square
 
-        let tree3_ccw = (tree1.0 - delta_column, tree1.1 + delta_row);
-        let tree4_ccw = (tree2.0 - delta_column, tree2.1 + delta_row);
+        let tree3_counterclockwise = (tree1.0 - delta_column, tree1.1 + delta_row);
+        let tree4_counterclockwise = (tree2.0 - delta_column, tree2.1 + delta_row);
 
-        let tree3_cw = (tree1.0 + delta_column, tree1.1 - delta_row);
-        let tree4_cw = (tree2.0 + delta_column, tree2.1 - delta_row);
+        let tree3_clockwise = (tree1.0 + delta_column, tree1.1 - delta_row);
+        let tree4_clockwise = (tree2.0 + delta_column, tree2.1 - delta_row);
 
-        if input.trees.contains(&tree3_cw) && input.trees.contains(&tree4_cw) {
+        if input.trees.contains(&tree3_clockwise) && input.trees.contains(&tree4_clockwise) {
             square_count += 1;
         }
-        if input.trees.contains(&tree3_ccw) && input.trees.contains(&tree4_ccw) {
+        if input.trees.contains(&tree3_counterclockwise) && input.trees.contains(&tree4_counterclockwise) {
             square_count += 1;
         }
     }
