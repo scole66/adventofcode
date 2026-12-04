@@ -2,9 +2,8 @@
 //!
 //! Ref: [Advent of Code 2023 Day 8](https://adventofcode.com/2023/day/8)
 //!
-#![allow(dead_code, unused_imports, unused_variables)]
-use ahash::{AHashMap, AHashSet};
-use anyhow::{anyhow, bail, Context, Error, Result};
+use ahash::AHashMap;
+use anyhow::{anyhow, bail, Error, Result};
 use once_cell::sync::Lazy;
 use regex::Regex;
 use std::fmt::Debug;
@@ -35,6 +34,14 @@ struct Id(String);
 impl Debug for Id {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)
+    }
+}
+impl Id {
+    fn is_terminator(&self) -> bool {
+        self.0.ends_with('Z')
+    }
+    fn is_start(&self) -> bool {
+        self.0.ends_with('A')
     }
 }
 
@@ -108,13 +115,6 @@ impl FromStr for Input {
     }
 }
 
-struct PathInfo {
-    nodes_before_loop: usize,
-    terminations_before_loop: usize,
-    nodes_within_loop: usize,
-    terminations_within_loop: usize,
-}
-
 impl Input {
     fn walk(&self) -> usize {
         let mut current = Id("AAA".to_string());
@@ -132,43 +132,17 @@ impl Input {
         steps
     }
 
-    fn ghostwalk_failure(&self) -> usize {
-        let mut steps = 0;
-        let mut current = self
-            .network
-            .keys()
-            .filter(|&key| key.0.ends_with('A'))
-            .cloned()
-            .collect::<Vec<_>>();
-        let mut instructions = self.instructions.iter().copied().cycle();
-
-        while current.iter().any(|id| !id.0.ends_with('Z')) {
-            let instr = instructions.next().unwrap();
-            let next_spots = current
-                .into_iter()
-                .map(|id| {
-                    let node = self.network.get(&id).unwrap();
-                    match instr {
-                        Step::Left => node.left.clone(),
-                        Step::Right => node.right.clone(),
-                    }
-                })
-                .collect::<Vec<_>>();
-            current = next_spots;
-            steps += 1;
-        }
-
-        steps
-    }
-
-    fn ghostwalk_info(&self, start: Id) -> PathInfo {
-        let mut instructions = self.instructions.iter().copied().cycle();
-        let mut cache = AHashMap::<(Id, Step), Id>::new();
+    fn ghostwalk_analyze(&self, start: Id) -> Result<usize> {
+        let mut instructions = self.instructions.iter().copied().enumerate().cycle();
+        let mut cache = AHashMap::<(Id, (usize, Step)), (usize, Id)>::new();
         let mut loop_found = false;
         let mut state = (start, instructions.next().unwrap());
+        let mut step_number = 0usize;
+        let mut hits = Vec::new();
+
         while !loop_found {
             let ptr_next = self.network.get(&state.0).unwrap();
-            let next_id = match &state.1 {
+            let next_id = match &state.1 .1 {
                 Step::Left => ptr_next.left.clone(),
                 Step::Right => ptr_next.right.clone(),
             };
@@ -176,36 +150,62 @@ impl Input {
             if cache.contains_key(&state) {
                 loop_found = true;
             } else {
-                cache.insert(state, next_id.clone());
+                if state.0.is_terminator() {
+                    hits.push(step_number);
+                }
+                cache.insert(state, (step_number, next_id.clone()));
                 state = (next_id, instructions.next().unwrap());
+                step_number += 1;
             }
         }
-        todo!()
+        let cycle_start = cache.get(&state).unwrap().0;
+        let cycle_length = step_number - cycle_start;
+        let (transient_hits, cycle_hits) = hits.split_at(hits.partition_point(|&t| t < cycle_start));
+
+        if cycle_hits.is_empty() {
+            bail!("No terminations in cycle");
+        }
+
+        let gaps = cycle_hits
+            .iter()
+            .enumerate()
+            .map(|(index, value)| {
+                cycle_hits
+                    .get(index + 1)
+                    .copied()
+                    .unwrap_or(cycle_hits[0] + cycle_length)
+                    - *value
+            })
+            .collect::<Vec<_>>();
+        let gaps_valid = gaps.iter().all(|gap| *gap == cycle_hits[0]);
+
+        if !gaps_valid {
+            bail!("Unsupported: inconsistent termination periods");
+        }
+        let z_encounter_period = gaps[0];
+        let first_z_encounter = cycle_hits[0];
+
+        if !transient_hits.is_empty() {
+            bail!("Unsupported: terminations prior to cycle start");
+        }
+
+        if first_z_encounter != z_encounter_period {
+            bail!("Unsupported: termination at inconvenient location");
+        }
+
+        Ok(z_encounter_period)
     }
 
-    fn ghostwalk(&self) -> usize {
-        //                                                              +------------------------------------------------------+
-        //                                                              V                                                      |
-        // start --> (nodes, any number of which might be terminators) --> (nodes, any number of which might be terminators) --+
-        //
-        // That first set, call them PRE_NODES, has P items. Within them are Q terminators. PRE_TERMS[n] is the index of
-        // the nth terminator in PRE_NODES.
-        //
-        // The second set, call them LOOP_NODES has L items. Within them are M terminators. LOOP_TERMS[n] is the index
-        // of the nth terminator in LOOP_NODES.
+    fn ghostwalk(&self) -> Result<usize> {
+        let mut periods = self
+            .network
+            .keys()
+            .filter(|&item| item.is_start())
+            .map(|item| self.ghostwalk_analyze(item.clone()));
 
-        // terminate(n) =
-        //    1 <= n <= Q : PRE_TERMS[n]
-        //    Q < n : LOOP_TERMS[(n-Q-1) % M + 1] + L*floor((n-Q-1)/M)
+        let first = periods.next().ok_or(anyhow!("No starting nodes"))??;
 
-        // if PRE_TERMS is empty, and LOOP_TERMS has only the last index (P+L), then:
-        // terminate(n) =
-        //    P+L + L*(n-1) = P + L*n
-
-        // if, in addition, PRE_NODES is empty, then P = Q = 0; M = 1; and:
-        // terminate(n) = L*n
-
-        todo!()
+        periods.try_fold(first, |acc, period| Ok(num_integer::lcm(acc, period?)))
     }
 }
 
@@ -213,7 +213,7 @@ fn part1(input: &Input) -> usize {
     input.walk()
 }
 
-fn part2(input: &Input) -> usize {
+fn part2(input: &Input) -> Result<usize> {
     input.ghostwalk()
 }
 
@@ -225,7 +225,7 @@ fn main() -> Result<()> {
     let input = input.parse::<Input>()?;
 
     println!("Part1: {}", part1(&input));
-    println!("Part2: {}", part2(&input));
+    println!("Part2: {}", part2(&input)?);
 
     Ok(())
 }
@@ -276,9 +276,16 @@ mod tests {
     "};
 
     #[test]
-    #[should_panic]
     fn part2_sample() {
         let input = SAMPLE3.parse::<Input>().unwrap();
-        assert_eq!(part2(&input), 6);
+        assert_eq!(part2(&input).unwrap(), 6);
+    }
+
+    #[test_case(SAMPLE3, "11A" => 2; "11A example")]
+    #[test_case(SAMPLE3, "22A" => 3; "22A example")]
+    fn info(input: &str, start: &str) -> usize {
+        let input = input.parse::<Input>().unwrap();
+        let id = Id(start.into());
+        input.ghostwalk_analyze(id).unwrap()
     }
 }
