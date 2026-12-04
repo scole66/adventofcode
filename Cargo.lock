@@ -1004,6 +1004,7 @@ dependencies = [
  "ahash",
  "anyhow",
  "indoc",
+ "num-integer",
  "once_cell",
  "regex",
  "test-case",
