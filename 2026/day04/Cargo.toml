@@ -1,0 +1,15 @@
+[package]
+name = "mmxxvi_day04"
+version = "0.1.0"
+edition = "2024"
+
+[lints.clippy]
+pedantic = "deny"
+
+[dependencies]
+anyhow = "1.0.100"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+test-case = "3.4.1"
+indoc = "2.0.8"
