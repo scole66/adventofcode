@@ -1286,6 +1286,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mmxxvi_day05"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "anyhow",
+ "indoc",
+ "test-case",
+ "thiserror",
+]
+
+[[package]]
 name = "num"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
