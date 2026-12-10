@@ -4,10 +4,10 @@
 //!
 use ahash::{AHashMap, AHashSet};
 use anyhow::Result;
+use na::Matrix3;
+use nalgebra as na;
 use std::io::{self, Read};
 use std::str::FromStr;
-use nalgebra as na;
-use na::Matrix3;
 
 #[derive(thiserror::Error, Debug, PartialEq)]
 enum ObscuredAirfieldError {
